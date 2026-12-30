@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Houston home map, Version 3, 29 December 2026</title>
+<title>Houston home map, Version 4, 29 December 2026</title>
 
 <style>
 *{box-sizing:border-box}
@@ -144,7 +144,7 @@ svg.plot text{font:10.5px 'Segoe UI',Arial,sans-serif;fill:#5a6673}svg.plot text
 <button id="menubtn" type="button">&#9776; Menu</button><button id="showmap" type="button">Show map</button>
 <aside id="side">
 <h1>Houston home flipping map</h1>
-<div class="ver">Google Maps version. Version 3, 29 December 2026</div>
+<div class="ver">Google Maps version. Version 4, 29 December 2026</div>
 <div id="status" role="status"></div>
 <h2>Area</h2>
 <div class="seg" id="areas"></div>
@@ -508,6 +508,9 @@ async function streetView(lat,lon,radius=100){ // opens inside the map, looking 
   }catch(e){brief(/ZERO_RESULTS/.test(e.code+e.message)?'Google has no Street View picture close to this point.':'Street View did not open. Check the internet connection and your Google Maps key.')}
 }
 const earthUrl=(lat,lon,dist,tilt=45)=>`https://earth.google.com/web/@${(+lat).toFixed(6)},${(+lon).toFixed(6)},25a,${Math.round(dist)}d,35y,0h,${tilt}t,0r`;
+// Google Maps in 3D: the address holds the camera's own position, so the camera is set back to look at the point, tilted 45 degrees
+const maps3dUrl=(lat,lon,dist)=>{const a=dist*Math.SQRT1_2;return `https://www.google.com/maps/@${(+lat-a/111000).toFixed(6)},${(+lon).toFixed(6)},${Math.round(a)}a,35y,45t/data=!3m1!1e3`};
+const FLAT3D='If Google Maps opens flat: point at <b>Layers</b> (bottom left), press <b>More</b>, turn on <b>Globe view</b>, then press <b>3D</b> on the right.';
 function earthHere(){
   const sv=G.getStreetView(),p=sv.getVisible()?sv.getPosition():null;
   if(p)return earthUrl(p.lat(),p.lng(),200,60);
@@ -518,7 +521,7 @@ function googleLinks(r){
   const s=area==='nbhd'?(r.lat&&r.lon?{y:r.lat,x:r.lon}:null):SH[area].get(r.id);
   if(!s){$('googlelinks').innerHTML='';return}
   const b=s.g&&bounds(s.g.coordinates),dist=b?Math.max((b.getNorth()-b.getSouth())*111000,(b.getEast()-b.getWest())*96000)*1.7:2500;
-  $('googlelinks').innerHTML=`<h3>See the area</h3><button type="button" id="svarea">Street View near the middle</button><a href="${esc(earthUrl(s.y,s.x,dist,area==='nbhd'?45:0))}" target="_blank" rel="noopener noreferrer">Open this area in Google Earth (3D)</a>`;
+  $('googlelinks').innerHTML=`<h3>See the area</h3><button type="button" id="svarea">Street View near the middle</button><a href="${esc(earthUrl(s.y,s.x,dist,area==='nbhd'?45:0))}" target="_blank" rel="noopener noreferrer">Open this area in Google Earth (3D)</a><a href="${esc(maps3dUrl(s.y,s.x,dist))}" target="_blank" rel="noopener noreferrer">3D view of this area in Google Maps</a><div class="srcline">${FLAT3D}</div>`;
   $('svarea').onclick=()=>streetView(s.y,s.x,1500);
 }
 function legend(sp,sc){
@@ -704,7 +707,7 @@ function floodLinks(r){
 }
 
 /* ---------- all data for one area ---------- */
-const PAGE_VERSION='Version 3, 29 December 2026';
+const PAGE_VERSION='Version 4, 29 December 2026';
 const blank=(v,f)=>v===null||v===undefined||v===''?'':esc(f(v));
 const table=(head,rows,cls='')=>`<table class="${cls}">${head?`<thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>`:''}<tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 function report(){
@@ -753,7 +756,7 @@ $('seeall').onclick=report;
 // the name the PDF is saved under
 let oldTitle='';
 addEventListener('beforeprint',()=>{if($('report').hidden)return;const r=rowsOf().find(r=>r.id===selected);oldTitle=document.title;
-  const who=area==='zip'?'ZIP_'+r.id:area==='tract'?'Tract_'+r.id:r.name.replace(/[^\p{L}\p{N}]+/gu,'_');document.title=`Houston_${who}_report_Google_v3_29-Dec-2026`});
+  const who=area==='zip'?'ZIP_'+r.id:area==='tract'?'Tract_'+r.id:r.name.replace(/[^\p{L}\p{N}]+/gu,'_');document.title=`Houston_${who}_report_Google_v4_29-Dec-2026`});
 addEventListener('afterprint',()=>{if(oldTitle)document.title=oldTitle;oldTitle=''});
 
 /* ---------- loading ---------- */
