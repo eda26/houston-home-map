@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Houston home map, Version 4, 29 December 2026</title>
+<title>Houston home map, Version 5, 30 December 2026</title>
 
 <style>
 *{box-sizing:border-box}
@@ -144,7 +144,7 @@ svg.plot text{font:10.5px 'Segoe UI',Arial,sans-serif;fill:#5a6673}svg.plot text
 <button id="menubtn" type="button">&#9776; Menu</button><button id="showmap" type="button">Show map</button>
 <aside id="side">
 <h1>Houston home flipping map</h1>
-<div class="ver">Google Maps version. Version 4, 29 December 2026</div>
+<div class="ver">Google Maps version. Version 5, 30 December 2026</div>
 <div id="status" role="status"></div>
 <h2>Area</h2>
 <div class="seg" id="areas"></div>
@@ -165,6 +165,7 @@ svg.plot text{font:10.5px 'Segoe UI',Arial,sans-serif;fill:#5a6673}svg.plot text
 <li><span class="desk">Click</span><span class="phone">Tap</span> a ZIP code, neighborhood or tract to open its details. <b>See all data</b> shows everything about it, to print or save as PDF.</li>
 <li><b>Satellite:</b> use the buttons at the top of the map. Lower <b>Color strength</b> to see the houses better.</li>
 <li><b>Street View:</b> press <b>Street View</b> on the map, then click a street. The arrow at the top left closes it.</li>
+<li><b>Places:</b> click the icon or name of a shop, church or school to open its Google card. Click anywhere else for the area data.</li>
 <li><b>Google Earth:</b> the button on the map opens the same view in 3D.</li>
 </ol>
 <p class="small">Labels appear as you zoom in. Each area type uses only its own data: nothing is borrowed from a bigger area. Census data is not published for neighborhoods, and tracts have a price index but no dollar value.</p>
@@ -392,7 +393,7 @@ const fillNow=()=>{const z=map.getZoom();return Math.min(1,strength*(satellite()
 function styleOf(f){
   const id=f.getId(),v=NOW.val.get(id)??null,c=v===null||!NOW.sc?'#b4b9be':mix(NOW.sc,v),sel=id===selected,on=id===hot;
   const z=map.getZoom(),sat=satellite();
-  return {fillColor:c,fillOpacity:fillNow(),strokeColor:sel?(sat?'#ffd60a':'#000'):sat?'#fff':'#2b3d52',strokeOpacity:sel||on?1:.8,strokeWeight:sel?4.5:on?3:lerp(z,8,.4,14,1.8),zIndex:sel?3:on?2:1};
+  return {clickable:false,fillColor:c,fillOpacity:fillNow(),strokeColor:sel?(sat?'#ffd60a':'#000'):sat?'#fff':'#2b3d52',strokeOpacity:sel||on?1:.8,strokeWeight:sel?4.5:on?3:lerp(z,8,.4,14,1.8),zIndex:sel?3:on?2:1};
 }
 const restyle=()=>{if(!zones)return;if(area!=='nbhd')zones.setStyle(styleOf);
   zipLines.setStyle({visible:area!=='zip',clickable:false,fillOpacity:0,strokeColor:satellite()?'#ffd60a':'#1c2b3d',strokeWeight:lerp(map.getZoom(),7,.5,14,2.5),strokeOpacity:.8,zIndex:0});labelLayer.paint()};
@@ -707,7 +708,7 @@ function floodLinks(r){
 }
 
 /* ---------- all data for one area ---------- */
-const PAGE_VERSION='Version 4, 29 December 2026';
+const PAGE_VERSION='Version 5, 30 December 2026';
 const blank=(v,f)=>v===null||v===undefined||v===''?'':esc(f(v));
 const table=(head,rows,cls='')=>`<table class="${cls}">${head?`<thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>`:''}<tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 function report(){
@@ -756,7 +757,7 @@ $('seeall').onclick=report;
 // the name the PDF is saved under
 let oldTitle='';
 addEventListener('beforeprint',()=>{if($('report').hidden)return;const r=rowsOf().find(r=>r.id===selected);oldTitle=document.title;
-  const who=area==='zip'?'ZIP_'+r.id:area==='tract'?'Tract_'+r.id:r.name.replace(/[^\p{L}\p{N}]+/gu,'_');document.title=`Houston_${who}_report_Google_v4_29-Dec-2026`});
+  const who=area==='zip'?'ZIP_'+r.id:area==='tract'?'Tract_'+r.id:r.name.replace(/[^\p{L}\p{N}]+/gu,'_');document.title=`Houston_${who}_report_Google_v5_30-Dec-2026`});
 addEventListener('afterprint',()=>{if(oldTitle)document.title=oldTitle;oldTitle=''});
 
 /* ---------- loading ---------- */
@@ -794,7 +795,7 @@ $('strength').oninput=e=>{strength=e.target.value/100;restyle()};
 
 window.startMap=()=>{
   const P=google.maps.ControlPosition;
-  G=new google.maps.Map($('map'),{center:{lat:29.77,lng:-95.39},zoom:phone()?11:10,minZoom:6,mapTypeId:'roadmap',tilt:0,rotateControl:false,gestureHandling:'greedy',clickableIcons:false,scaleControl:true,cameraControl:false,
+  G=new google.maps.Map($('map'),{center:{lat:29.77,lng:-95.39},zoom:phone()?11:10,minZoom:6,mapTypeId:'roadmap',tilt:0,rotateControl:false,gestureHandling:'greedy',clickableIcons:true,scaleControl:true,cameraControl:false,
     mapTypeControl:false,
     zoomControl:true,zoomControlOptions:{position:P.RIGHT_TOP},streetViewControl:true,streetViewControlOptions:{position:P.RIGHT_TOP},fullscreenControl:true,fullscreenControlOptions:{position:P.RIGHT_TOP}});
   G.setTilt(0);
@@ -810,15 +811,19 @@ window.startMap=()=>{
   map=wrapper();window.map=map;window.G=G;
   zipLines=new google.maps.Data({map:G});zipLines.addGeoJson(FC(SHAPES.zip.map(s=>({type:'Feature',properties:{},geometry:s.g}))));
   zones=new google.maps.Data({map:G});labelLayer=makeLabels();
-  zones.addListener('mouseover',e=>{if(phone())return;unhover();hot=e.feature.getId();zones.overrideStyle(e.feature,styleOf(e.feature));hotF=e.feature;tipAt(e)});
-  zones.addListener('mousemove',tipAt);zones.addListener('mouseout',unhover);
-  zones.addListener('click',e=>{unhover();if(taken(e.latLng))return;open_(e.feature.getId())});
-  G.addListener('click',e=>{if(taken(e.latLng)||area!=='nbhd')return;const id=dotAt(e.latLng);if(id!==null){unhover();open_(id)}});
-  G.addListener('mousemove',e=>{if(area!=='nbhd'||phone()||armed)return;const id=dotAt(e.latLng);
+  // the colored areas let every click through to Google, so its places can be clicked; which area is under the mouse is worked out here
+  G.addListener('click',e=>{
+    const id=area==='nbhd'?dotAt(e.latLng):areaAt(e.latLng);
+    if(taken(e.latLng)){if(e.placeId)e.stop();return} // Street View pick or placing a home
+    if(e.placeId&&(area!=='nbhd'||id===null)){unhover();placeHook();return} // Google opens its own card for the place
+    if(e.placeId)e.stop();
+    if(id!==null){unhover();closePlace();open_(id)}
+  });
+  G.addListener('mousemove',e=>{if(phone()||armed)return;const id=area==='nbhd'?dotAt(e.latLng):areaAt(e.latLng);
     if(id===null){unhover();return}
-    if(id!==hot){hot=id;hotF='dot';G.setOptions({draggableCursor:'pointer'});labelLayer.paint()}
+    if(id!==hot){unhover();hot=id;hotF=area==='nbhd'?'dot':zones.getFeatureById(id);G.setOptions({draggableCursor:'pointer'});if(hotF==='dot')labelLayer.paint();else zones.overrideStyle(hotF,styleOf(hotF))}
     tipAt(e)});
-  G.addListener('mouseout',()=>{if(hotF==='dot')unhover()});
+  G.addListener('mouseout',unhover);
   G.addListener('zoom_changed',()=>{sizeLegend();restyle()});G.addListener('maptypeid_changed',()=>{types();restyle()});
   G.addListener('bounds_changed',()=>labelLayer.moved());
   refreshMap();waiting.splice(0).forEach(f=>f());
@@ -828,7 +833,17 @@ function taken(ll){ // Street View pick or placing a home: the click is not for 
   if(armed){arm(false);streetView(ll.lat(),ll.lng(),60*2**Math.max(0,17-G.getZoom()));return true}
   return !!(clickHook&&clickHook(ll));
 }
-function unhover(){$('gtip').hidden=true;if(!hotF)return;hot=null;if(hotF==='dot'){if(!armed)G.setOptions({draggableCursor:null});labelLayer.paint()}else zones.revertStyle(hotF);hotF=null}
+function unhover(){$('gtip').hidden=true;if(!hotF)return;hot=null;if(!armed)G.setOptions({draggableCursor:null});if(hotF==='dot')labelLayer.paint();else zones.revertStyle(hotF);hotF=null}
+const closePlace=()=>{G.setOptions({clickableIcons:false});setTimeout(()=>G.setOptions({clickableIcons:true}),60)}; // also closes Google's open place card
+const inRing=(x,y,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[d,e]=r[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
+let lastArea=null,placeHook=()=>{};
+function areaAt(ll){ // the ZIP code or tract at a point
+  const x=ll.lng(),y=ll.lat(),has=s=>{const b=s.bb||(s.bb=bounds(s.g.coordinates));if(x<b.getWest()||x>b.getEast()||y<b.getSouth()||y>b.getNorth())return false;
+    return (s.g.type==='Polygon'?[s.g.coordinates]:s.g.coordinates).some(p=>inRing(x,y,p[0])&&!p.slice(1).some(h=>inRing(x,y,h)))};
+  if(lastArea&&SH[area].get(lastArea.i)===lastArea&&has(lastArea)&&zones.getFeatureById(lastArea.i))return lastArea.i;
+  for(const s of SH[area].values())if(has(s)&&zones.getFeatureById(s.i)){lastArea=s;return s.i}
+  return null;
+}
 function tipAt(e){
   if(!hotF||!e.domEvent)return;const r=rowsOf().find(r=>r.id===hot);if(!r)return;
   const b=$('mapbox').getBoundingClientRect(),x=e.domEvent.clientX-b.left,y=e.domEvent.clientY-b.top,t=$('gtip'),sp=NOW.sp;
